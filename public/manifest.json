@@ -1,0 +1,21 @@
+{
+  "name": "勤務姫 - 作業時間管理アプリ",
+  "short_name": "勤務姫",
+  "description": "あなたの作業時間を優雅に管理する勤務管理アプリ",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
