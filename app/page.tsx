@@ -359,6 +359,27 @@ export default function Home() {
     }
   }
 
+  const handleRegisterProjectFromTask = async (task: Task) => {
+    try {
+      // Create a new project from task information
+      const newProject: Project = {
+        id: Date.now().toString(),
+        projectCode: task.projectCode,
+        projectName: task.projectName,
+        processCode: task.processCode,
+        processName: task.processName,
+        processDetailCode: task.processDetailCode || "",
+        processDetailName: task.processDetailName || "",
+      }
+
+      await saveProject(newProject)
+      setProjects((prev) => [...prev, newProject])
+    } catch (error) {
+      console.error("Error registering project from task:", error)
+      alert("プロジェクトの登録中にエラーが発生しました。")
+    }
+  }
+
   const handleAddTaskFromProject = async (project: Project) => {
     try {
       // Get project defaults
@@ -604,7 +625,7 @@ export default function Home() {
                 <Settings className="mr-2 h-4 w-4" />
                 設定
               </Button>
-              <Button onClick={handleExportCsv} variant="outline" className="w-full">
+              <Button onClick={handleExportCsv} variant="outline" className="w-full bg-transparent">
                 <Download className="mr-2 h-4 w-4" />
                 CSVエクスポート
               </Button>
@@ -616,7 +637,7 @@ export default function Home() {
                   className="absolute inset-0 opacity-0 cursor-pointer"
                   onChange={handleImportCsv}
                 />
-                <Button variant="outline" className="w-full">
+                <Button variant="outline" className="w-full bg-transparent">
                   <Upload className="mr-2 h-4 w-4" />
                   CSVインポート
                 </Button>
@@ -654,6 +675,7 @@ export default function Home() {
                   <TaskSummary date={date} tasks={selectedDateTasks} />
                   <TaskList
                     tasks={selectedDateTasks}
+                    projects={projects}
                     selectedDate={date}
                     activeTimers={activeTimers}
                     onEdit={handleEditTask}
@@ -661,6 +683,7 @@ export default function Home() {
                     onStartTimer={handleStartTimer}
                     onStopTimer={handleStopTimer}
                     onUpdateTaskTime={handleUpdateTaskTime}
+                    onRegisterProjectFromTask={handleRegisterProjectFromTask}
                   />
                 </>
               )}

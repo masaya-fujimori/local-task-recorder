@@ -4,13 +4,16 @@ import { useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Edit, Trash2, Timer, Play, Pause, Check, X } from "lucide-react"
+import { Edit, Trash2, Timer, Play, Pause, Check, X, FolderPlus, AlertTriangle } from "lucide-react"
 import type { Task } from "@/types/task"
+import type { Project } from "@/types/project"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 
 interface TaskListProps {
   tasks: Task[]
+  projects: Project[]
   selectedDate: Date | undefined
   activeTimers: Record<string, { startTime: number; duration: number }>
   onEdit: (task: Task) => void
@@ -18,10 +21,12 @@ interface TaskListProps {
   onStartTimer: (taskId: string) => void
   onStopTimer: (taskId: string) => void
   onUpdateTaskTime: (taskId: string, hours: number, minutes: number) => void
+  onRegisterProjectFromTask: (task: Task) => void
 }
 
 export function TaskList({
   tasks,
+  projects,
   selectedDate,
   activeTimers,
   onEdit,
@@ -29,10 +34,47 @@ export function TaskList({
   onStartTimer,
   onStopTimer,
   onUpdateTaskTime,
+  onRegisterProjectFromTask,
 }: TaskListProps) {
   const [editingTime, setEditingTime] = useState<{ taskId: string; hours: number; minutes: number } | null>(null)
 
   const isToday = selectedDate && selectedDate.toDateString() === new Date().toDateString()
+
+  // Check if a task's project is registered
+  const isProjectRegistered = (task: Task): boolean => {
+    return projects.some(
+      (p) =>
+        p.projectCode === task.projectCode &&
+        p.processCode === task.processCode &&
+        p.processDetailCode === task.processDetailCode,
+    )
+  }
+
+  // Get tasks with unregistered projects
+  const unregisteredProjectTasks = tasks.filter((task) => !isProjectRegistered(task))
+
+  // Get unique unregistered projects from tasks
+  const getUniqueUnregisteredProjects = () => {
+    const unique = new Map<
+      string,
+      { projectCode: string; projectName: string; processCode: string; processName: string; task: Task }
+    >()
+    for (const task of unregisteredProjectTasks) {
+      const key = `${task.projectCode}-${task.processCode}-${task.processDetailCode}`
+      if (!unique.has(key)) {
+        unique.set(key, {
+          projectCode: task.projectCode,
+          projectName: task.projectName,
+          processCode: task.processCode,
+          processName: task.processName,
+          task,
+        })
+      }
+    }
+    return Array.from(unique.values())
+  }
+
+  const uniqueUnregisteredProjects = getUniqueUnregisteredProjects()
 
   const handleStartTimeEdit = (task: Task) => {
     setEditingTime({
@@ -88,6 +130,47 @@ export function TaskList({
         {isToday && <div className="text-sm text-muted-foreground">本日のタスクではタイマー機能を使用できます</div>}
       </CardHeader>
       <CardContent>
+        {/* Unregistered projects warning */}
+        {uniqueUnregisteredProjects.length > 0 && (
+          <Alert className="mb-4 border-amber-500 bg-amber-50 dark:bg-amber-950">
+            <AlertTriangle className="h-4 w-4 text-amber-600" />
+            <AlertDescription>
+              <div className="ml-2">
+                <p className="font-medium text-amber-800 dark:text-amber-200 mb-2">
+                  プロジェクト未登録のタスクがあります
+                </p>
+                <p className="text-sm text-amber-700 dark:text-amber-300 mb-3">
+                  以下のプロジェクトを登録すると、プロジェクト一覧から管理できるようになります。
+                </p>
+                <div className="space-y-2">
+                  {uniqueUnregisteredProjects.map((item) => (
+                    <div
+                      key={`${item.projectCode}-${item.processCode}`}
+                      className="flex items-center justify-between bg-white dark:bg-gray-800 rounded-md p-2 border border-amber-200 dark:border-amber-700"
+                    >
+                      <div className="flex-1">
+                        <span className="font-medium text-sm">{item.projectName}</span>
+                        <span className="text-xs text-muted-foreground ml-2">({item.projectCode})</span>
+                        {item.processName && (
+                          <span className="text-xs text-muted-foreground ml-2">/ {item.processName}</span>
+                        )}
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onRegisterProjectFromTask(item.task)}
+                        className="ml-2 bg-transparent"
+                      >
+                        <FolderPlus className="h-3 w-3 mr-1" />
+                        登録
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </AlertDescription>
+          </Alert>
+        )}
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
@@ -107,15 +190,21 @@ export function TaskList({
 
                 const isActiveTimer = !!activeTimers[task.id]
                 const isEditingThisTime = editingTime?.taskId === task.id
+                const isUnregistered = !isProjectRegistered(task)
 
                 return (
-                  <TableRow key={task.id}>
+                  <TableRow key={task.id} className={isUnregistered ? "bg-amber-50/50 dark:bg-amber-950/20" : ""}>
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <div>
                           <div className="font-medium">{task.projectName}</div>
                           <div className="text-xs text-muted-foreground">{task.projectCode}</div>
                         </div>
+                        {isUnregistered && (
+                          <Badge variant="outline" className="text-xs border-amber-500 text-amber-600">
+                            未登録
+                          </Badge>
+                        )}
                         {isTimerTask && (
                           <Badge variant="secondary" className="text-xs">
                             <Timer className="h-3 w-3 mr-1" />
